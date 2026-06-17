@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6/27-6/28 여행 스케줄</title>
+  <meta name="theme-color" content="#1d232d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="여행 스케줄">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #1d232d;
+      --muted: #667085;
+      --line: #d9dee7;
+      --blue: #1f6feb;
+      --green: #168a5b;
+      --amber: #b45f06;
+      --shadow: 0 10px 30px rgba(16, 24, 40, .08);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .day-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .day-tabs button {
+      min-width: 92px;
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .day-tabs button[aria-pressed="true"] {
+      background: #1d232d;
+      color: #fff;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .summary-item {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-item b {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 20px;
+    }
+
+    .summary-item span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .desktop-table {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th {
+      background: #e9f1fb;
+      border-bottom: 1px solid var(--line);
+      color: #162033;
+      font-size: 14px;
+      text-align: left;
+      padding: 12px;
+    }
+
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 13px 12px;
+      vertical-align: top;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .col-day { width: 94px; }
+    .col-time { width: 128px; }
+    .col-plan { width: 250px; }
+    .col-place { width: 330px; }
+    .col-links { width: 250px; }
+
+    .day-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 64px;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #eef5ff;
+      color: #16437e;
+      font-weight: 800;
+    }
+
+    .time {
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .period {
+      display: inline-block;
+      min-width: 38px;
+      margin-right: 8px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .plan-title {
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 10px;
+      background: #fff;
+      color: #243044;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .action.map {
+      border-color: rgba(22, 138, 91, .28);
+      background: #effaf5;
+      color: var(--green);
+    }
+
+    .action.link {
+      border-color: rgba(31, 111, 235, .25);
+      background: #eff6ff;
+      color: var(--blue);
+    }
+
+    .action.memo {
+      border-color: rgba(180, 95, 6, .28);
+      background: #fff7ed;
+      color: var(--amber);
+      cursor: default;
+    }
+
+    .mobile-list {
+      display: none;
+      gap: 12px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: #75a7e8;
+    }
+
+    .card-inner {
+      padding: 15px 15px 15px 18px;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .address {
+      margin: 0 0 12px;
+      color: #3f4a5a;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        width: min(100% - 24px, 620px);
+        padding-top: 20px;
+      }
+
+      .topbar {
+        display: block;
+      }
+
+      .day-tabs {
+        margin-top: 14px;
+        box-shadow: none;
+      }
+
+      .day-tabs button {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .desktop-table {
+        display: none;
+      }
+
+      .mobile-list {
+        display: grid;
+      }
+
+      .action {
+        flex: 1 1 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>6/27-6/28 여행 스케줄</h1>
+        <p class="subtitle">정읍에서 천안까지, 시간대별 이동과 방문 장소를 한눈에 확인하세요.</p>
+      </div>
+      <nav class="day-tabs" aria-label="일자 필터">
+        <button type="button" aria-pressed="true" data-filter="all">전체</button>
+        <button type="button" aria-pressed="false" data-filter="6/27">6/27 토</button>
+        <button type="button" aria-pressed="false" data-filter="6/28">6/28 일</button>
+      </nav>
+    </header>
+
+    <section class="summary" aria-label="요약">
+      <div class="summary-item"><b>2일</b><span>정읍 일정 후 천안 이동</span></div>
+      <div class="summary-item"><b>12개</b><span>시간별 일정 및 휴식 포함</span></div>
+      <div class="summary-item"><b>지도 연결</b><span>모든 장소 Google Maps 바로가기</span></div>
+    </section>
+
+    <section class="desktop-table" aria-label="PC용 스케줄표">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-day">일자</th>
+            <th class="col-time">시간</th>
+            <th class="col-plan">일정</th>
+            <th class="col-place">위치</th>
+            <th class="col-links">링크 / 비고</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleRows"></tbody>
+      </table>
+    </section>
+
+    <section class="mobile-list" id="scheduleCards" aria-label="모바일용 스케줄 카드"></section>
+  </main>
+
+  <script>
+    const schedule = [
+      {
+        day: "6/27", weekday: "토", period: "오전", time: "08:00~11:30",
+        plan: "안양 임곡휴먼시아 → 정읍 이동",
+        place: "경기도 안양시 동안구 임곡로 16",
+        note: "태영이 태워가야하나 ?"
+      },
+      {
+        day: "6/27", weekday: "토", period: "오전", time: "11:30~12:30",
+        plan: "점심 : 씨아전복",
+        detail: "전복차 맛집",
+        place: "전북특별자치도 정읍시 상사2길 30 씨아전복",
+        links: [{ label: "후기 보기", url: "https://blog.naver.com/se_euni96/222206529936" }]
+      },
+      {
+        day: "6/27", weekday: "토", period: "오후", time: "12:30~14:00",
+        plan: "와일드플라워",
+        detail: "송마체험 가능",
+        place: "전북 정읍시 송산1길 142-101 2층",
+        links: [{ label: "후기 보기", url: "https://blog.naver.com/oo_oo109/224317982095" }]
+      },
+      {
+        day: "6/27", weekday: "토", period: "오후", time: "14:00~15:00",
+        plan: "김지훈제과점",
+        detail: "빵사기",
+        place: "전북 정읍시 충정로 99",
+        links: [{ label: "후기 보기", url: "https://blog.naver.com/qwe981001/223853826962" }]
+      },
+      {
+        day: "6/27", weekday: "토", period: "오후", time: "15:00~16:00",
+        plan: "장보기",
+        place: "전북 정읍시 벚꽃로 85 롯데마트",
+        note: "근처 마트"
+      },
+      {
+        day: "6/27", weekday: "토", period: "오후", time: "16:00",
+        plan: "숙소",
+        place: "전북특별자치도 정읍시 정읍사로 150-14",
+        links: [{ label: "숙소 링크", url: "https://www.airbnb.co.kr/trips/v1/cotraveler_invitation/ef2fff503-88a0-4a93-b6bc-24706bad75bc" }]
+      },
+      {
+        day: "6/28", weekday: "일", period: "오전", time: "~11:00",
+        plan: "숙소",
+        place: "전북특별자치도 정읍시 정읍사로 150-14",
+        links: [{ label: "숙소 링크", url: "https://www.airbnb.co.kr/trips/v1/cotraveler_invitation/ef2fff503-88a0-4a93-b6bc-24706bad75bc" }]
+      },
+      {
+        day: "6/28", weekday: "일", period: "오전", time: "11:00~12:00",
+        plan: "점심 : 신가네정읍국밥",
+        place: "전북 정읍시 수성5로 19",
+        links: [{ label: "네이버 장소", url: "https://map.naver.com/p/entry/place/37288687?placePath=%2Fhome" }]
+      },
+      {
+        day: "6/28", weekday: "일", period: "오후", time: "12:00~14:00",
+        plan: "카페 : 이오일스페이스",
+        place: "전북 정읍시 내장산로 222",
+        links: [{ label: "후기 보기", url: "https://blog.naver.com/blue_jj/224280260289" }]
+      },
+      {
+        day: "6/28", weekday: "일", period: "오후", time: "14:00~16:00",
+        plan: "천안 이동",
+        place: "충남 천안시 서북구 성정공원7길 29 맨션브릿지호텔",
+        links: [{ label: "네이버 장소", url: "https://map.naver.com/p/entry/place/2051069696?c=15.00,0,0,0,dh&placePath=/home?from=map&fromPanelNum=1&additionalHeight=76&timestamp=202606171123&locale=ko&svcName=map_pcv5&businessCategory=hotel" }]
+      },
+      {
+        day: "6/28", weekday: "일", period: "오후", time: "16:00~18:00",
+        plan: "숙소 휴식",
+        place: "충남 천안시 서북구 성정공원7길 29 맨션브릿지호텔",
+        links: [{ label: "네이버 장소", url: "https://map.naver.com/p/entry/place/2051069696?c=15.00,0,0,0,dh&placePath=/home?from=map&fromPanelNum=1&additionalHeight=76&timestamp=202606171123&locale=ko&svcName=map_pcv5&businessCategory=hotel" }]
+      },
+      {
+        day: "6/28", weekday: "일", period: "오후", time: "18:00~20:00",
+        plan: "저녁 : 댓다횟집",
+        place: "충남 천안시 서북구 천안대로 1016 댓다횟집",
+        links: [{ label: "후기 보기", url: "https://blog.naver.com/mae_min/224298151837" }]
+      }
+    ];
+
+    const mapUrl = (address) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+    const escapeHtml = (value = "") => value.replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[char]));
+
+    function actionLinks(item) {
+      const links = [
+        `<a class="action map" href="${mapUrl(item.place)}" target="_blank" rel="noopener">Google 지도</a>`
+      ];
+      (item.links || []).forEach((link) => {
+        links.push(`<a class="action link" href="${link.url}" target="_blank" rel="noopener">${escapeHtml(link.label)}</a>`);
+      });
+      if (item.note) {
+        links.push(`<span class="action memo">${escapeHtml(item.note)}</span>`);
+      }
+      return links.join("");
+    }
+
+    function render(filter = "all") {
+      const items = filter === "all" ? schedule : schedule.filter((item) => item.day === filter);
+      document.getElementById("scheduleRows").innerHTML = items.map((item) => `
+        <tr data-day="${item.day}">
+          <td><span class="day-label">${item.day}(${item.weekday})</span></td>
+          <td><span class="period">${item.period}</span><span class="time">${item.time}</span></td>
+          <td>
+            <div class="plan-title">${escapeHtml(item.plan)}</div>
+            ${item.detail ? `<div class="note">${escapeHtml(item.detail)}</div>` : ""}
+          </td>
+          <td>${escapeHtml(item.place)}</td>
+          <td><div class="actions">${actionLinks(item)}</div></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("scheduleCards").innerHTML = items.map((item) => `
+        <article class="card" data-day="${item.day}">
+          <div class="card-inner">
+            <div class="card-meta">
+              <span>${item.day}(${item.weekday}) · ${item.period}</span>
+              <span>${item.time}</span>
+            </div>
+            <h2>${escapeHtml(item.plan)}</h2>
+            ${item.detail ? `<p class="note">${escapeHtml(item.detail)}</p>` : ""}
+            <p class="address">${escapeHtml(item.place)}</p>
+            <div class="actions">${actionLinks(item)}</div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    document.querySelectorAll(".day-tabs button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".day-tabs button").forEach((item) => item.setAttribute("aria-pressed", "false"));
+        button.setAttribute("aria-pressed", "true");
+        render(button.dataset.filter);
+      });
+    });
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
